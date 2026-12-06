@@ -115,7 +115,7 @@
         <div class="card-head">
           <div>
             <h2>评测结果</h2>
-            <p class="subtitle">历史实测（eval/fixtures.py）与实时 A/B 对比</p>
+            <p class="subtitle">模拟评测（eval/fixtures.py，非线上真实数据）与实时 A/B 对比</p>
           </div>
         </div>
 
@@ -136,6 +136,8 @@
             <div class="metric-foot">¥0.0012 → ¥0.00084</div>
           </div>
         </div>
+
+        <p class="subtitle" style="margin-top:10px">数据说明：52%→71% 由 200 条合成用例 + 能力阈值模拟得出，不是线上真实业务数据。</p>
 
         <div class="eval-actions">
           <button class="btn btn-primary" id="runAbBtn">运行 A/B 评测（200 条用例）</button>

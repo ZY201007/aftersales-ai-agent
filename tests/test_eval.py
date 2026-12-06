@@ -16,7 +16,7 @@ def test_case_set_size_and_composition():
     assert len({c.id for c in cases}) == 200
 
 
-def test_live_eval_reproduces_resume_numbers():
+def test_simulated_eval_reproduces_fixture_numbers():
     _, v1 = run_one("v1")
     _, v2 = run_one("v2")
     assert v1["auto_resolution_rate"] == 0.52
@@ -29,6 +29,10 @@ def test_ab_cost_reduction():
     report = build_report(generate_cases())
     assert abs(report["delta"]["ai_cost_reduction"] - 0.30) < 1e-6
     assert report["delta"]["auto_resolution_rate_pp"] == 19.0
+
+
+def test_historical_fixtures_are_marked_simulated():
+    assert HISTORICAL_RESULTS["mode"] == "simulated"
 
 
 def test_historical_fixtures_match_live():

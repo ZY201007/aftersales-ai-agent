@@ -83,7 +83,7 @@ def formula() -> dict:
 
 @app.get("/eval/historical")
 def eval_historical() -> dict:
-    """返回 eval/fixtures.py 中固化的历史实测结果（简历数字来源）。"""
+    """返回 eval/fixtures.py 中固化的模拟评测结果（合成用例 + 能力阈值，非线上数据）。"""
     from eval.fixtures import HISTORICAL_RESULTS
 
     return HISTORICAL_RESULTS

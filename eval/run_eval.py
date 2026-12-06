@@ -78,6 +78,7 @@ def main() -> None:
     args = parser.parse_args()
 
     records, metrics = run_one(args.version)
+    print("说明：MockLLM + 200 条合成用例的模拟评测，非线上真实数据。")
     print(format_metrics(args.version, metrics))
     intent_ok = sum(r["expected_intent"] == r["actual_intent"] for r in records)
     print(f"意图分类准确率: {intent_ok / len(records):.1%} ({intent_ok}/{len(records)})")

@@ -1,12 +1,12 @@
-"""历史实测结果（简历数字的来源）与评测配置。
+"""模拟评测结果 —— 简历数字的口径来源（不是线上真实数据）。
 
-简历里的 52% -> 71% 与 -30% 是迭代 3 版后的历史实测值，
-此处以 fixtures 形式固化，便于 A/B 工具直接复现和核对。
+数据怎么来的：
+  - eval/cases.py 生成 200 条合成用例（订单号、文案均为演示数据）；
+  - CAPABILITY_BY_VERSION 用能力阈值模拟 v1 / v2 两代模型的差异；
+  - MockLLM 是确定性的，因此 run_eval / ab 能精确复现同一组结果。
 
-口径说明：
-  - 52% -> 71%：自动解决率（auto_resolution_rate）
-  - -30%：AI 单笔服务成本（ai_cost_per_ticket，token 口径）下降比例
-  - 综合单笔成本（含人工）下降更大，因为转人工数量同步减少
+这组数字用于验证「净解决率」口径与 A/B 实验框架，不代表真实用户上的效果。
+写简历或对外介绍时，请明确写成「离线模拟评测」，不要写成线上提升。
 """
 from __future__ import annotations
 
@@ -14,6 +14,8 @@ from __future__ import annotations
 CAPABILITY_BY_VERSION = {"v1": 0.65, "v2": 0.8875}
 
 HISTORICAL_RESULTS = {
+    "mode": "simulated",
+    "data_source": "200 synthetic cases + capability threshold (eval/cases.py)",
     "v1": {
         "version": "v1",
         "auto_resolution_rate": 0.52,
@@ -37,7 +39,7 @@ HISTORICAL_RESULTS = {
         "total_cost_reduction": 0.3958,
     },
     "note": (
-        "历史实测结果，非本次 MockLLM 实时计算值；"
-        "由 eval/cases.py + CAPABILITY_BY_VERSION 在 run_eval / ab 中复现。"
+        "模拟评测：由 200 条合成用例与能力阈值生成，不是线上真实数据；"
+        "MockLLM 确定性复现，仅用于核对指标口径与 A/B 方法。"
     ),
 }

@@ -73,12 +73,12 @@ def main() -> None:
     args = parser.parse_args()
 
     if args.mode == "fixtures":
-        print_report(HISTORICAL_RESULTS, "历史实测结果（简历数字）", historical=True)
+        print_report(HISTORICAL_RESULTS, "模拟评测结果（简历口径，非线上数据）", historical=True)
         print(f"\n注: {HISTORICAL_RESULTS['note']}")
         return
 
     report = build_report(load_cases())
-    print_report(report, "实时评测 A/B 对比（MockLLM）")
+    print_report(report, "实时模拟评测 A/B 对比（MockLLM，合成用例）")
     if not args.no_save:
         target = Path(args.output) if args.output else (
             Path(__file__).with_name("results") / "ab_report.json"

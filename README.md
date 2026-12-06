@@ -4,6 +4,8 @@
 
 > 项目默认使用内置的确定性 `MockLLM`，**零 API Key 即可完整运行**。配置环境变量后可切换到任意 OpenAI 兼容端点。
 
+> **评测数字说明**：README 与 GUI 里的 52%→71%、-30% 来自 200 条**合成用例 + 能力阈值模拟**（`eval/fixtures.py`），用于验证「净解决率」口径与 A/B 方法，**不是线上真实业务数据**。真实效果需要接入真实流量后重新评测，详见第 10 节。
+
 ---
 
 ## 1. 它能做什么
@@ -20,7 +22,7 @@
 - **工具白名单**：Agent 只能调用 `query_order`、`query_logistics`、`check_refund_policy`；「审批退款」不是工具，无法被 Agent 触发。
 - **答案带出处**：每个事实性结论都带 `【来源:xxx】` 标记，指向真实的工具结果 ID 或政策文档 ID；引用列表、标记与工具结果三者必须一致，否则转人工。
 - **可替换 LLM**：`LLMClient` 抽象接口，MockLLM 与 OpenAI 兼容客户端实现同一接口。
-- **离线评测**：200 条用例 + 净解决率 + A/B 对比 + 成本估算。
+- **离线模拟评测**：200 条合成用例 + 净解决率 + A/B 对比 + 成本估算（非线上数据）。
 
 ---
 
@@ -134,12 +136,12 @@ Swagger 文档仍在 http://127.0.0.1:8000/docs；原根路径的 JSON 元信息
 | 客服对话面板 | 输入咨询并发送（可切换 v1/v2、点击示例快捷填入），展示机器人回复、`【来源:xxx】` 高亮与「答案出处 / 引用」列表 | `POST /chat?version=v1\|v2` |
 | 退款审批工单区 | 列出 pending 工单，点击「批准 / 驳回」实时改变状态；可一键生成退款测试工单 | `GET /approvals`、`POST /approvals/{id}/approve`、`POST /approvals/{id}/reject` |
 | 工具白名单展示区 | 列出可用工具及说明，并标注「审批工具不在白名单中」 | `GET /tools` |
-| 评测结果面板 | 展示自动解决率 52%→71%、净解决率 24%→62%、AI 单笔成本 -30%；点击按钮实时跑 A/B 评测 | `GET /eval/historical`、`POST /eval/ab` |
+| 评测结果面板 | 展示**模拟评测**的自动解决率 52%→71%、净解决率 24%→62%、AI 单笔成本 -30%；点击按钮实时跑 A/B 评测 | `GET /eval/historical`、`POST /eval/ab` |
 
 说明：
 
 - 退款场景由 Agent 创建 `pending` 工单，界面上的「批准 / 驳回」是**人工决策**，正体现了「工具白名单中不含审批工具」的设计。
-- `GET /eval/historical` 读取 `eval/fixtures.py` 中固化的历史实测结果；`POST /eval/ab` 用 MockLLM 实时复现，无需 API Key。
+- `GET /eval/historical` 读取 `eval/fixtures.py` 中固化的**模拟评测**结果（200 条合成用例 + 能力阈值，非线上数据）；`POST /eval/ab` 用 MockLLM 实时复现，无需 API Key。
 - 静态资源由 FastAPI 的 `StaticFiles` 挂载在 `/static`，前端文件为 `static/index.html`、`static/style.css`、`static/app.js`。
 
 ---
@@ -191,7 +193,7 @@ cost_per_ticket        = ai_cost_per_ticket + (转人工单数 × 人工单价) 
 
 ---
 
-## 7. 离线评测与 A/B
+## 7. 离线模拟评测与 A/B
 
 ```bash
 # 重新生成 200 条评测用例（固定种子，可复现）
@@ -201,12 +203,14 @@ python eval/seed_cases.py
 python eval/run_eval.py --version v1
 python eval/run_eval.py --version v2
 
-# A/B 对比：实时跑 200 条用例，比较解决率与单笔成本
+# A/B 对比：用 200 条合成用例模拟 v1 / v2
 python eval/ab.py
 
-# 打印简历中的历史实测结果（fixtures）
+# 打印固化的模拟评测结果（fixtures）
 python eval/ab.py --mode fixtures
 ```
+
+> Windows 控制台如果报 `UnicodeEncodeError`，先执行 `chcp 65001`，并设置 `PYTHONIOENCODING=utf-8`。
 
 200 条用例构成：30 条退款（应转人工审批）+ 10 条缺少订单号（反幻觉兜底）+ 160 条退货/查物流（可自动解决，难度 `(i+0.5)/160` 均匀分布）。
 
@@ -232,7 +236,7 @@ v2: 自动解决率 71.0%  净解决率 62.0%  AI 单笔 ¥0.000840  综合单�
 
 ```bash
 python -m pytest -q
-# 36 passed
+# 37 passed
 ```
 
 覆盖：意图分类、工具白名单、引用校验与反幻觉、审批队列状态流转、净解决率公式、Agent 三条层级、能力模拟、200 条评测集、A/B 数字、API 冒烟。
@@ -264,7 +268,7 @@ python -m pytest -q
 │   ├── cases.py          # 200 条用例生成器
 │   ├── cases.json        # seed 生成的结果
 │   ├── seed_cases.py     # 生成 cases.json
-│   ├── fixtures.py       # 历史实测结果与能力阈值
+│   ├── fixtures.py       # 模拟评测结果与能力阈值
 │   ├── run_eval.py       # 离线评测
 │   ├── ab.py             # A/B 对比
 │   └── results/          # 评测产物（gitignored）
@@ -286,8 +290,17 @@ python -m pytest -q
 
 ---
 
-## 10. 关于简历数字
+## 10. 关于简历数字：是模拟评测，不是线上数据
 
-简历中的 **52% → 71%** 与 **-30% 单笔服务成本** 是当时的历史实测结果。本仓库将其以 `eval/fixtures.py` 的形式固化；同时 `eval/cases.py` 的 200 条用例配合版本能力阈值，可在 `eval/run_eval.py` / `eval/ab.py` 中**精确复现这些数字**，便于核对指标口径与实验方法。 MockLLM 的行为是确定性的，因此任何人运行上述命令都会得到相同结果。
+- **数据从哪来**：`eval/cases.py` 生成 200 条合成用例（30 条退款、10 条缺订单号、160 条可自动解决；订单号与文案均为演示数据），`eval/fixtures.py` 的 `CAPABILITY_BY_VERSION`（v1=0.65、v2=0.8875）用能力阈值模拟两代模型差异。
+- **为什么能复现**：MockLLM 行为确定，Agent 按难度阈值决定是否自动解决，所以 `python eval/ab.py` 每次得到同一组数字。
+- **它证明了什么**：净解决率的口径（扣掉错误升级）与 A/B 框架可运行、可核对；**不能证明**真实用户上也能达到 52%→71%。
+- **写简历时怎么说**：写「离线模拟评测 52%→71%」，不要写成「线上提升」；被追问时说明是合成用例 + 能力阈值模拟。
+
+```bash
+python eval/run_eval.py --version v1
+python eval/run_eval.py --version v2
+python eval/ab.py --mode fixtures   # 打印固化的模拟结果
+```
 
 `eval/cases.json` 中的订单与文案均为演示数据，不涉及真实用户信息。
